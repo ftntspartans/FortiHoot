@@ -119,11 +119,47 @@
 </main>
 <div class="foot"><span data-app-name>FortiHoot</span> · v<span id="ver"></span></div>
 
+<script>
+/* FortiHoot version guard (v1.2.1). A page and its scripts must come from the same release. If a browser
+   mixes an old cached file with a new one, refresh the cached files once and reload; if that doesn't fix it,
+   tell the person how. tools/stamp_version.py keeps FH_PAGE_VERSION and every ?v= in step with core.js. */
+(function () {
+  var V = window.FH_PAGE_VERSION = "1.2.1", KEY = "fh.vfix";
+  var FILES = ["js/core.js", "js/store.js", "js/ui.js", "js/xlsx-lite.js", "js/firebase-sdk.js"];
+  function banner() {
+    var put = function () {
+      if (document.getElementById("fhVerBanner")) return;
+      var d = document.createElement("div"); d.id = "fhVerBanner"; d.setAttribute("role", "alert");
+      d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;background:#cc2027;color:#fff;font:600 15px/1.4 system-ui,sans-serif;padding:12px 16px;text-align:center";
+      d.textContent = "FortiHoot was just updated. Press Ctrl+F5 (Cmd+Shift+R on a Mac) to load the new version.";
+      document.body.appendChild(d);
+    };
+    if (document.body) put(); else document.addEventListener("DOMContentLoaded", put);
+  }
+  window.fhVersionMismatch = function (why) {
+    try { console.warn("FortiHoot version mismatch: " + why); } catch (e) {}
+    var tried = null; try { tried = sessionStorage.getItem(KEY); } catch (e) {}
+    if (tried === V) return banner();          // already refreshed once in this tab: don't loop
+    try { sessionStorage.setItem(KEY, V); } catch (e) { return banner(); }
+    var urls = [location.href].concat(FILES.map(function (f) { return f + "?v=" + V; }));
+    var refresh = Promise.all(urls.map(function (u) { return fetch(u, { cache: "reload" }).catch(function () {}); }));
+    Promise.race([refresh, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { location.reload(); });
+  };
+  window.fhVersionOk = function () { try { sessionStorage.removeItem(KEY); } catch (e) {} };
+  // a stale script missing something the page imports stops the page before it runs: catch that here
+  window.addEventListener("error", function (e) {
+    var m = String((e && e.message) || "");
+    if (/does not provide an export named|doesn't provide an export named|Importing binding name|Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(m)) window.fhVersionMismatch(m);
+  });
+})();
+</script>
 <script src="config.js"></script>
 <script type="module">
-import { openStore, SERVER_TIME, syncClock, errText } from "./js/store.js";
-import * as C from "./js/core.js";
-import { $, esc, fmt, ordinal, toast, show, SHAPES, brandHeader } from "./js/ui.js";
+import { openStore, SERVER_TIME, syncClock, errText } from "./js/store.js?v=1.2.1";
+import * as C from "./js/core.js?v=1.2.1";
+import { $, esc, fmt, ordinal, toast, show, SHAPES, brandHeader } from "./js/ui.js?v=1.2.1";
+if (C.APP_VERSION !== window.FH_PAGE_VERSION) { window.fhVersionMismatch(`page ${window.FH_PAGE_VERSION}, core.js ${C.APP_VERSION}`); throw new Error("FortiHoot version mismatch"); }
+window.fhVersionOk();
 
 const cfg = window.QUIZ_CONFIG || {};
 brandHeader(cfg);
