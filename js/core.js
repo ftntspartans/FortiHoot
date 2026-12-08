@@ -1,5 +1,5 @@
 // FortiHoot — core logic (no DOM, no Firebase). Runs in the browser and in Node tests.
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.2.0";
 
 export const LETTERS = ["A", "B", "C", "D"];
 export const TEAM_PRESETS = [
@@ -21,6 +21,27 @@ export function normalizeCode(s) {
   return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 }
 export function isValidCode(s) { return /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/.test(s); }
+
+// ---------- host code (v1.2.0) ----------
+// The secret a Google account enters once to become a host. Stored without dashes or spaces, upper case.
+// Generated codes: 8 characters from the same no-look-alikes alphabet (31^8 ≈ 850 billion combinations),
+// using the browser's cryptographic random numbers. Admins may type their own: 8–32 letters and digits.
+export function makeHostCode(n = 8) {
+  const r = new Uint32Array(n);
+  globalThis.crypto.getRandomValues(r);
+  return Array.from(r, x => CODE_ALPHABET[x % CODE_ALPHABET.length]).join("");
+}
+export function normalizeHostCode(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32); }
+export function isValidHostCode(s) { return /^[A-Z0-9]{8,32}$/.test(s); }
+export function formatHostCode(s) { return (String(s || "").match(/.{1,4}/g) || []).join("-"); }
+
+// ---------- links ----------
+// The site's folder, from any page in it. Resolving "./" against the page address works whether the
+// host page was opened as host.html, as /host (GitHub Pages serves both), or with ?query / #hash.
+export function siteBase(href) { return new URL("./", href).href; }
+export function playerLink(href, code) { return `${siteBase(href)}?code=${encodeURIComponent(code)}`; }
+export function hostPageLink(href) { return `${siteBase(href)}host.html`; }
+export function coHostLink(href, gameId) { return `${siteBase(href)}host.html?game=${encodeURIComponent(gameId)}`; }
 
 export function cleanName(s) {
   return String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, LIMITS.nameMax);
