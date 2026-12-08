@@ -27,6 +27,9 @@
   .cohostbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:14px}
   .cohostlist{display:inline-flex;gap:6px;flex-wrap:wrap}
   .cohostlist .pchip{font-size:13px}
+  .hcrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .hcval{font-size:24px;font-weight:900;letter-spacing:4px;color:var(--header-bg);min-width:150px}
+  .st-ok{color:var(--ok);font-weight:700}.st-warn{color:var(--warn-ink);font-weight:700}.st-bad{color:var(--accent);font-weight:700}
   .codebig{font-size:64px;font-weight:900;letter-spacing:10px;color:var(--header-bg);line-height:1}
   .joinurl{font-size:20px;font-weight:700;word-break:break-all}
   .teamcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -72,7 +75,7 @@
   <section id="h-signin" class="hidden" style="max-width:520px;margin:6vh auto 0">
     <div class="card">
       <h2>Host sign-in</h2>
-      <p class="muted">Sign in with a Google account that's on the host list in your Firestore rules.</p>
+      <p class="muted">Sign in with your Google account. To host games you'll also need the host code from your FortiHoot admin (you enter it once). Invited as a co-host? Just sign in.</p>
       <div id="signinErr" class="err hidden" style="margin:10px 0"></div>
       <button id="googleBtn" class="btn primary big" style="width:100%">Sign in with Google</button>
     </div>
@@ -84,7 +87,33 @@
       <p class="muted small" style="margin:0 0 4px">Your unfinished games, and games you're a co-host on. Open one to pick it up on this computer.</p>
       <div id="activeList" class="glist"></div>
     </div>
-    <div class="grid2">
+    <div id="adminCard" class="card hidden" style="margin-bottom:18px">
+      <h3>Host access · admin</h3>
+      <p class="muted small" style="margin:0 0 10px">Anyone with the host code can sign in with Google, enter it once and host games. Changing the code locks out everyone who registered with the old one until they enter the new one. To lock out one person, remove them below.</p>
+      <div id="hcNone" class="warnbox hidden">No host code yet. Create one so others can host.</div>
+      <div id="hcHave" class="hcrow hidden">
+        <span class="muted small" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em">Host code</span>
+        <span id="hcValue" class="hcval mono">••••-••••</span>
+        <button class="btn sm" id="hcShow">Show</button>
+        <button class="btn sm gold" id="hcCopyInvite">Copy host invite</button>
+      </div>
+      <div class="hcrow" style="margin-top:12px">
+        <button class="btn sm" id="hcNew">Create a random code</button>
+        <span class="muted small">or</span>
+        <input id="hcCustom" type="text" class="mono" autocomplete="off" placeholder="your own (8+ characters)" style="width:250px;padding:5px 9px">
+        <button class="btn sm" id="hcSet">Use this code</button>
+      </div>
+      <div style="margin-top:16px"><b class="small">Registered hosts</b> <span class="muted small" id="hostsCount"></span></div>
+      <div id="hostsList" class="glist"></div>
+    </div>
+    <div id="codeCard" class="card hidden" style="max-width:600px;margin:0 auto 18px">
+      <h3>Enter the host code</h3>
+      <p id="codeIntro" class="muted"></p>
+      <div id="codeErr" class="err hidden" style="margin:10px 0"></div>
+      <div class="hcrow"><input id="hostCodeInput" type="text" class="mono" autocomplete="off" placeholder="XXXX-XXXX" style="flex:1;min-width:180px;font-size:18px;letter-spacing:2px"><button id="hostCodeBtn" class="btn primary">Become a host</button></div>
+      <p class="tiny muted" style="margin:10px 0 0">Invited as a co-host? You don't need the code. Your game shows under Games in progress, or open the co-host link you were sent.</p>
+    </div>
+    <div id="setupGrid" class="grid2">
       <div class="card">
         <h3>1 · Question bank</h3>
         <div id="drop" class="drop">
@@ -117,7 +146,7 @@
         <label class="check"><input type="checkbox" id="optShuffle"><span><b>Shuffle question order</b></span></label>
         <label class="lbl" for="coHosts">Co-hosts (optional)</label>
         <input id="coHosts" type="text" placeholder="Google email addresses, separated by commas">
-        <p class="tiny muted" style="margin:5px 0 0">A co-host can run this game from their own computer: start questions, show answers, remove players, end it and download results. Each must be on the host list in your Firestore rules.</p>
+        <p class="tiny muted" style="margin:5px 0 0">A co-host can run this game from their own computer: start questions, show answers, remove players, end it and download results. Any Google account works; co-hosts don't need the host code.</p>
         <div id="createErr" class="err hidden" style="margin-top:10px"></div>
         <button id="createBtn" class="btn primary big" style="width:100%;margin-top:14px" disabled>Create game</button>
       </div>
@@ -223,9 +252,8 @@ const H = { store: null, user: null, bank: null, gameId: null, game: null, priv:
 
 const gamePath = () => `games/${H.gameId}`;
 const privPath = () => `games/${H.gameId}/private/key`;
-const baseUrl = () => location.origin + location.pathname.replace(/host\.html$/, "") ;
-const joinLink = code => `${baseUrl()}?code=${code}`;
-const coHostLink = () => `${baseUrl()}host.html?game=${H.gameId}`;
+const joinLink = code => C.playerLink(location.href, code);
+const coHostLink = () => C.coHostLink(location.href, H.gameId);
 const isOwner = () => !!(H.game && H.user && H.game.hostUid === H.user.uid);
 const myEmail = () => ((H.user && H.user.email) || "").toLowerCase();
 function statusText(g) { return g.status === "lobby" ? "Lobby — not started" : g.status === "ended" ? "Ended" : `Question ${g.qIndex + 1} of ${g.qCount}`; }
@@ -280,9 +308,122 @@ async function showSetup() {
   $("#teamOpts").classList.toggle("hidden", modeVal() !== "teams");
   if (!$("#title").value) $("#title").value = `${cfg.appName || "FortiHoot"} — ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
   try { const b = JSON.parse(localStorage.getItem(LS_BANK) || "null"); if (b && b.questions && b.questions.length) setBank({ questions: b.questions, errors: [], warnings: [] }, b.fileName, true); } catch {}
+  try { H.role = await checkRole(); }
+  catch (e) { msg("Can't reach the game server", errText(e)); return; }
+  if (H.gameId) return; // opened a game meanwhile
+  renderRole();
   show("h-setup", SCREENS);
   loadActiveGames();
 }
+
+// ---------------- host code & admin (v1.2.0) ----------------
+// admin: email in adminEmails() in the rules (can read config/hostCode)
+// host:  admin, or registered with the current host code and not removed (hostCheck/<uid> readable)
+async function checkRole() {
+  const r = { admin: false, host: false, code: null, reg: null };
+  try { const c = await H.store.get("config/hostCode"); r.admin = true; r.host = true; r.code = c ? c.code : null; return r; }
+  catch (e) { if (e.code !== "permission-denied") throw e; }
+  try { await H.store.get(`hostCheck/${H.user.uid}`); r.host = true; }
+  catch (e) { if (e.code !== "permission-denied") throw e; }
+  if (!r.host) { try { r.reg = await H.store.get(`hosts/${H.user.uid}`); } catch { r.reg = null; } }
+  return r;
+}
+function renderRole() {
+  const r = H.role || {};
+  $("#setupGrid").classList.toggle("hidden", !r.host);
+  $("#codeCard").classList.toggle("hidden", r.host);
+  $("#adminCard").classList.toggle("hidden", !r.admin);
+  $("#roleChip").classList.add("hidden");
+  if (!r.host) {
+    const who = `<b>${esc(H.user.email || "")}</b>`;
+    $("#codeIntro").innerHTML = r.reg && r.reg.blocked
+      ? `An admin removed host access for ${who}. Ask them to restore it.`
+      : r.reg
+        ? `The host code has changed since ${who} registered. Enter the new code from your admin.`
+        : `You're signed in as ${who}. To host games, enter the host code from your FortiHoot admin. You only do this once for this account.`;
+    $("#hostCodeInput").disabled = $("#hostCodeBtn").disabled = !!(r.reg && r.reg.blocked);
+  }
+  if (r.admin) renderAdmin();
+}
+async function registerHost() {
+  const err = $("#codeErr"); err.classList.add("hidden");
+  const code = C.normalizeHostCode($("#hostCodeInput").value);
+  if (!C.isValidHostCode(code)) { err.textContent = "Host codes are at least 8 letters and digits."; err.classList.remove("hidden"); return; }
+  $("#hostCodeBtn").disabled = true;
+  try {
+    await H.store.set(`hosts/${H.user.uid}`, { email: myEmail(), key: code, at: SERVER_TIME });
+    $("#hostCodeInput").value = "";
+    toast("You're a host now. Load a question bank to create a game.");
+    await showSetup();
+  } catch (e) {
+    let reg = null; try { reg = await H.store.get(`hosts/${H.user.uid}`); } catch {}
+    err.textContent = e.code !== "permission-denied" ? errText(e)
+      : reg && reg.blocked ? "An admin removed your host access. Ask them to restore it."
+      : "That isn't the current host code. Check it with your admin.";
+    err.classList.remove("hidden");
+  } finally { $("#hostCodeBtn").disabled = false; }
+}
+$("#hostCodeBtn").addEventListener("click", registerHost);
+$("#hostCodeInput").addEventListener("keydown", ev => { if (ev.key === "Enter") registerHost(); });
+
+function armed(b, label, again) {
+  if (b.classList.contains("arm")) return true;
+  b.classList.add("arm"); b.textContent = again;
+  setTimeout(() => { b.classList.remove("arm"); b.textContent = label; }, 3000);
+  return false;
+}
+async function renderAdmin() {
+  const code = H.role.code;
+  $("#hcNone").classList.toggle("hidden", !!code);
+  $("#hcHave").classList.toggle("hidden", !code);
+  $("#hcValue").textContent = code && H.hcShown ? C.formatHostCode(code) : "••••-••••";
+  $("#hcShow").textContent = H.hcShown ? "Hide" : "Show";
+  $("#hcNew").textContent = code ? "Change to a new random code" : "Create a random code";
+  let hosts = [];
+  try { hosts = await H.store.query("hosts", []); } catch (e) { $("#hostsList").innerHTML = `<div class="err">${esc(errText(e))}</div>`; return; }
+  hosts.sort((a, b) => String(a.email).localeCompare(String(b.email)));
+  const active = hosts.filter(h => !h.blocked && h.key === code).length;
+  $("#hostsCount").textContent = hosts.length ? `· ${active} active of ${hosts.length}` : "";
+  $("#hostsList").innerHTML = hosts.length ? hosts.map(h => {
+    const st = h.blocked ? `<span class="st-bad">Removed</span>` : h.key === code ? `<span class="st-ok">Active</span>` : `<span class="st-warn">Needs the new code</span>`;
+    return `<div class="grow-row"><div style="flex:1;min-width:220px"><b>${esc(h.email)}</b> · ${st}<div class="muted small">registered ${esc(dateText(h.at))}</div></div>${h.blocked ? `<button class="btn sm" data-restore="${esc(h.id)}">Restore</button>` : `<button class="btn sm" data-remove="${esc(h.id)}">Remove</button>`}</div>`;
+  }).join("") : `<p class="muted small" style="margin:6px 0 0">Nobody has registered yet. Send the host invite to the people who should host.</p>`;
+  $$("#hostsList [data-remove]").forEach(b => b.addEventListener("click", async () => {
+    if (!armed(b, "Remove", "Click again to remove")) return;
+    try { await H.store.update(`hosts/${b.dataset.remove}`, { blocked: true }); toast("Host removed. Games they already created keep running."); renderAdmin(); } catch (e) { toast(errText(e)); }
+  }));
+  $$("#hostsList [data-restore]").forEach(b => b.addEventListener("click", async () => {
+    try { await H.store.update(`hosts/${b.dataset.restore}`, { blocked: false }); toast("Host restored."); renderAdmin(); } catch (e) { toast(errText(e)); }
+  }));
+}
+async function setHostCode(code) {
+  await H.store.set("config/hostCode", { code, at: SERVER_TIME, by: myEmail() });
+  const had = !!H.role.code;
+  H.role.code = code; H.hcShown = true; $("#hcCustom").value = "";
+  toast(had ? "Host code changed. Everyone registered with the old code needs the new one." : "Host code created. Copy the host invite and send it to your hosts.", 6000);
+  renderAdmin();
+}
+$("#hcShow").addEventListener("click", () => { H.hcShown = !H.hcShown; renderAdmin(); });
+$("#hcNew").addEventListener("click", async () => {
+  const b = $("#hcNew");
+  if (H.role.code && !armed(b, "Change to a new random code", "Click again: everyone needs the new code")) return;
+  try { await setHostCode(C.makeHostCode()); } catch (e) { toast(errText(e)); }
+});
+$("#hcSet").addEventListener("click", async () => {
+  const code = C.normalizeHostCode($("#hcCustom").value);
+  if (!C.isValidHostCode(code)) return toast("Use at least 8 letters or digits (spaces and dashes are ignored).");
+  if (code === H.role.code) return toast("That's already the host code.");
+  const b = $("#hcSet");
+  if (H.role.code && !armed(b, "Use this code", "Click again: everyone needs the new code")) return;
+  try { await setHostCode(code); } catch (e) { toast(errText(e)); }
+});
+function hostInviteText() {
+  return [`You can host ${cfg.appName || "FortiHoot"} games.`,
+    `1. Open ${C.hostPageLink(location.href)} and sign in with your Google account.`,
+    `2. Enter the host code: ${C.formatHostCode(H.role.code)}`,
+    "You only enter the code once. Please don't share it."].join("\n");
+}
+$("#hcCopyInvite").addEventListener("click", async () => { if (!H.role.code) return; await copyText(hostInviteText()); toast("Host invite copied (it includes the code)."); });
 async function loadActiveGames() {
   const box = $("#activeCard"), list = $("#activeList");
   const found = [];
@@ -360,7 +501,7 @@ $("#createBtn").addEventListener("click", async () => {
       playerCount: 0, banned: {}, open: true, driver: null, createdAt: SERVER_TIME, v: C.APP_VERSION };
     try { await H.store.set(`games/${gameId}`, game); }
     catch (e) {
-      if (e.code === "permission-denied") throw new Error(`${H.user.email} isn't on the host list in your Firestore rules. Add it to hostEmails() and publish the rules (setup guide step 3).`);
+      if (e.code === "permission-denied") { showSetup(); throw new Error(`${H.user.email} isn't a host right now: the host code may have changed, or an admin removed you.`); }
       throw e;
     }
     const codes = [];
@@ -379,7 +520,7 @@ $("#createBtn").addEventListener("click", async () => {
     H.gameId = gameId;
     await H.store.set(privPath(), { questions: qs, codes, results: {}, names: {}, coHosts: added, startedAt: null, ping: SERVER_TIME });
     await attach(gameId);
-    if (refused.length) toast(`Not added as co-host — not on the host list in your rules: ${refused.join(", ")}`, 7000);
+    if (refused.length) toast(`Couldn't add as co-host: ${refused.join(", ")}. Try again from the lobby.`, 7000);
   } catch (e) {
     console.error(e);
     err.textContent = errText(e); err.classList.remove("hidden");
@@ -466,7 +607,7 @@ async function kick(uid) {
 
 function renderCodes() {
   const codes = H.priv.codes || [];
-  $("#baseUrl").textContent = baseUrl();
+  $("#baseUrl").textContent = C.siteBase(location.href);
   const solo = H.game.mode !== "teams";
   $("#soloJoin").classList.toggle("hidden", !solo);
   $("#teamJoin").classList.toggle("hidden", solo);
@@ -509,7 +650,7 @@ async function addCoHost() {
     await H.store.set(`cohosts/${H.gameId}_${e}`, { game: H.gameId, email: e, title: H.game.title, by: H.user.uid, createdAt: SERVER_TIME });
     await H.store.update(privPath(), { coHosts: [...(H.priv.coHosts || []), e] });
     $("#coHostInput").value = ""; toast(`${e} can now run this game. Send them the co-host link.`);
-  } catch (er) { toast(er.code === "permission-denied" ? `${e} isn't on the host list in your Firestore rules.` : errText(er), 6000); }
+  } catch (er) { toast(`Couldn't add ${e}: ${errText(er)}`, 6000); }
 }
 $("#coHostAddBtn").addEventListener("click", addCoHost);
 $("#coHostInput").addEventListener("keydown", ev => { if (ev.key === "Enter") addCoHost(); });
