@@ -1,5 +1,5 @@
 // FortiHoot — core logic (no DOM, no Firebase). Runs in the browser and in Node tests.
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.2.1";
 
 export const LETTERS = ["A", "B", "C", "D"];
 export const TEAM_PRESETS = [

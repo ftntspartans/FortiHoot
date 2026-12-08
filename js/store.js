@@ -1,7 +1,7 @@
 // FortiHoot — data layer. Every page talks to Firebase only through this file.
 // Paths look like "games/<id>", "games/<id>/players/<uid>", "codes/<CODE>".
 // Timestamps come back as milliseconds; write SERVER_TIME to stamp server time, DELETE to remove a field.
-import * as F from "./firebase-sdk.js";
+import * as F from "./firebase-sdk.js?v=1.2.1";
 
 export const SERVER_TIME = { __serverTime: true };
 export const DELETE = { __delete: true };
@@ -11,7 +11,7 @@ export async function openStore(config, opts = {}) {
   const backend = new URLSearchParams(location.search).get("backend");
   if (backend && backend.startsWith("local")) {
     // Test harness only (tests/local-backend). The file does not exist on the live site.
-    const mod = await import("./store-local.js");
+    const mod = await import("./store-local.js?v=1.2.1");
     return mod.openLocalStore(backend, opts);
   }
   if (!config || !config.firebase || !config.firebase.apiKey || String(config.firebase.apiKey).includes("PASTE")) {
