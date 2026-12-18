@@ -124,7 +124,7 @@
    mixes an old cached file with a new one, refresh the cached files once and reload; if that doesn't fix it,
    tell the person how. tools/stamp_version.py keeps FH_PAGE_VERSION and every ?v= in step with core.js. */
 (function () {
-  var V = window.FH_PAGE_VERSION = "1.2.1", KEY = "fh.vfix";
+  var V = window.FH_PAGE_VERSION = "1.2.2", KEY = "fh.vfix";
   var FILES = ["js/core.js", "js/store.js", "js/ui.js", "js/xlsx-lite.js", "js/firebase-sdk.js"];
   function banner() {
     var put = function () {
@@ -155,9 +155,9 @@
 </script>
 <script src="config.js"></script>
 <script type="module">
-import { openStore, SERVER_TIME, syncClock, errText } from "./js/store.js?v=1.2.1";
-import * as C from "./js/core.js?v=1.2.1";
-import { $, esc, fmt, ordinal, toast, show, SHAPES, brandHeader } from "./js/ui.js?v=1.2.1";
+import { openStore, SERVER_TIME, syncClock, errText } from "./js/store.js?v=1.2.2";
+import * as C from "./js/core.js?v=1.2.2";
+import { $, esc, fmt, ordinal, toast, show, SHAPES, brandHeader } from "./js/ui.js?v=1.2.2";
 if (C.APP_VERSION !== window.FH_PAGE_VERSION) { window.fhVersionMismatch(`page ${window.FH_PAGE_VERSION}, core.js ${C.APP_VERSION}`); throw new Error("FortiHoot version mismatch"); }
 window.fhVersionOk();
 
